@@ -4,18 +4,15 @@
  */
 
 import React, { useState, useEffect, useRef } from 'react';
-import { View, UserProfile } from '../types';
+import { NavLink } from 'react-router-dom';
+import { UserProfile } from '../types';
 import { supabase } from '../supabaseClient';
 
-export const Header = ({ 
-    activeView, 
-    setActiveView, 
+export const Header = ({
     onGoHome,
     trialMessage,
     userProfile
-}: { 
-    activeView: View; 
-    setActiveView: (view: View) => void; 
+}: {
     onGoHome: () => void;
     trialMessage: string | null;
     userProfile: UserProfile | null;
@@ -24,10 +21,10 @@ export const Header = ({
   const profileSectionRef = useRef<HTMLDivElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
-  const navItems: { id: View, label: string }[] = [
-    { id: 'dashboard', label: 'Início' },
-    { id: 'aulas', label: 'Aulas' },
-    { id: 'minha-equipe', label: 'Minha Equipe' },
+  const navItems: { path: string; label: string; end?: boolean }[] = [
+    { path: '/', label: 'Início', end: true },
+    { path: '/aulas', label: 'Aulas' },
+    { path: '/minha-equipe', label: 'Minha Equipe' },
   ];
 
   const handleSignOut = async () => {
@@ -62,14 +59,14 @@ export const Header = ({
       <div className="logo" onClick={onGoHome} style={{cursor: 'pointer'}}>Pista<span>Pró</span></div>
       <nav className="nav-menu">
         {navItems.map(item => (
-          <button
-            key={item.id}
-            className={`nav-button ${activeView === item.id ? 'active' : ''}`}
-            onClick={() => setActiveView(item.id)}
-            aria-current={activeView === item.id ? 'page' : undefined}
+          <NavLink
+            key={item.path}
+            to={item.path}
+            end={item.end}
+            className={({ isActive }) => `nav-button ${isActive ? 'active' : ''}`}
           >
             {item.label}
-          </button>
+          </NavLink>
         ))}
       </nav>
 

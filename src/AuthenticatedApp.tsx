@@ -4,6 +4,7 @@
  */
 
 import React, { useState, useEffect, useCallback } from 'react';
+import { Routes, Route, Navigate, useNavigate } from 'react-router-dom';
 import { supabase } from './supabaseClient';
 import { ShowToastFn } from './App';
 
@@ -22,7 +23,7 @@ import { LessonView } from './views/LessonView';
 import { CompleteProfileView } from './views/CompleteProfileView';
 
 // Data & Types
-import { View, MaterialItem, CourseItem, Showcase, UserProfile } from './types';
+import { MaterialItem, CourseItem, Showcase, UserProfile } from './types';
 
 interface AuthenticatedAppProps {
   showToast: ShowToastFn;
@@ -32,7 +33,7 @@ export const AuthenticatedApp: React.FC<AuthenticatedAppProps> = ({ showToast })
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
   
-  const [activeView, setActiveView] = useState<View>('dashboard');
+  const navigate = useNavigate();
   const [gerentes, setGerentes] = useState<UserProfile[]>([]);
   const [frentistas, setFrentistas] = useState<UserProfile[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -42,9 +43,6 @@ export const AuthenticatedApp: React.FC<AuthenticatedAppProps> = ({ showToast })
   const [selectedCourseInfo, setSelectedCourseInfo] = useState<{ course: CourseItem; showcase: Showcase; index: number; } | null>(null);
   const [trialMessage, setTrialMessage] = useState<string | null>(null);
   const [dataVersion, setDataVersion] = useState(0); // Used to force re-render of dashboard
-
-  // This internal loading state is for view transitions, not initial load.
-  const [isTransitioning, setIsTransitioning] = useState(false);
 
   const fetchTeam = useCallback(async (revendedorId: string) => {
     try {
@@ -109,14 +107,6 @@ export const AuthenticatedApp: React.FC<AuthenticatedAppProps> = ({ showToast })
   }, [fetchUserData]);
 
   useEffect(() => {
-    if (isTransitioning) {
-      const timer = setTimeout(() => setIsTransitioning(false), 300);
-      return () => clearTimeout(timer);
-    }
-  }, [isTransitioning]);
-
-
-  useEffect(() => {
     const calculateTrialMessage = () => {
       if (!userProfile || !userProfile.pp_contratos) return;
 
@@ -168,15 +158,14 @@ export const AuthenticatedApp: React.FC<AuthenticatedAppProps> = ({ showToast })
     if (course.type === 'material') {
       setSelectedMaterial(course);
     } else {
-      setIsTransitioning(true);
       setSelectedCourseInfo({ course, showcase, index });
-      setActiveView('aulas');
+      navigate(`/aulas/${course.id}`);
     }
   };
 
   const handleCloseLesson = () => {
-    setIsTransitioning(true);
     setSelectedCourseInfo(null);
+    navigate('/aulas');
   };
 
   const handleNavigateLesson = (direction: 'next' | 'prev') => {
@@ -191,12 +180,12 @@ export const AuthenticatedApp: React.FC<AuthenticatedAppProps> = ({ showToast })
       if (newIndex >= 0 && newIndex < videoLessons.length) {
           const newCourse = videoLessons[newIndex];
           const originalIndex = showcase.courses.findIndex(c => c.id === newCourse.id);
-          setIsTransitioning(true);
           setSelectedCourseInfo({
               course: newCourse,
               showcase: showcase,
               index: originalIndex
           });
+          navigate(`/aulas/${newCourse.id}`);
       }
   };
 
@@ -290,40 +279,9 @@ export const AuthenticatedApp: React.FC<AuthenticatedAppProps> = ({ showToast })
   };
 
 
-  const renderContent = () => {
-    if (isTransitioning) {
-        return <LoadingSpinner />;
-    }
-
-    if (selectedCourseInfo) {
-        return <LessonView courseInfo={selectedCourseInfo} onClose={handleCloseLesson} onNavigate={handleNavigateLesson} />;
-    }
-
-    switch (activeView) {
-      case 'dashboard':
-        return <DashboardView dataVersion={dataVersion} userProfile={userProfile!} handleOpenModal={handleOpenModal} />;
-      case 'aulas':
-        return <AulasView onSelectCourse={handleSelectCourse} onSelectMaterial={handleSelectMaterial} />;
-      case 'minha-equipe':
-        return <TeamView 
-            gerentes={gerentes}
-            frentistas={frentistas}
-            onAddUser={handleOpenModal}
-            onSelectUser={handleSelectUser}
-            onDelete={handleDeleteUser}
-        />;
-      default:
-        return <DashboardView dataVersion={dataVersion} userProfile={userProfile!} handleOpenModal={handleOpenModal} />;
-    }
-  };
-
-  const handleViewChange = (view: View) => {
-    if (activeView === view && !selectedCourseInfo) return; // Avoid re-rendering same view
-    setIsTransitioning(true);
-    if (selectedCourseInfo) {
-        setSelectedCourseInfo(null);
-    }
-    setActiveView(view);
+  const handleGoHome = () => {
+    setSelectedCourseInfo(null);
+    navigate('/');
   };
 
   if (loading) {
@@ -336,15 +294,53 @@ export const AuthenticatedApp: React.FC<AuthenticatedAppProps> = ({ showToast })
 
   return (
     <>
-      <Header 
-        activeView={activeView} 
-        setActiveView={handleViewChange} 
-        onGoHome={() => handleViewChange('dashboard')}
+      <Header
+        onGoHome={handleGoHome}
         trialMessage={trialMessage}
         userProfile={userProfile}
       />
       <main className="main-content">
-        {renderContent()}
+        <Routes>
+          <Route
+            index
+            element={(
+              <DashboardView
+                dataVersion={dataVersion}
+                userProfile={userProfile!}
+                handleOpenModal={handleOpenModal}
+              />
+            )}
+          />
+          <Route
+            path="aulas"
+            element={<AulasView onSelectCourse={handleSelectCourse} onSelectMaterial={handleSelectMaterial} />}
+          />
+          <Route
+            path="aulas/:courseId"
+            element={selectedCourseInfo ? (
+              <LessonView
+                courseInfo={selectedCourseInfo}
+                onClose={handleCloseLesson}
+                onNavigate={handleNavigateLesson}
+              />
+            ) : (
+              <Navigate to="/aulas" replace />
+            )}
+          />
+          <Route
+            path="minha-equipe"
+            element={(
+              <TeamView
+                gerentes={gerentes}
+                frentistas={frentistas}
+                onAddUser={handleOpenModal}
+                onSelectUser={handleSelectUser}
+                onDelete={handleDeleteUser}
+              />
+            )}
+          />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
       </main>
       {isModalOpen && userTypeToAdd && (
           <RegistrationModal 

@@ -83,7 +83,15 @@ export const LoginView: React.FC<LoginViewProps> = ({ onSwitchToRegister }) => {
         </button>
       </form>
       <div className="auth-links">
-        <a href="#" onClick={onSwitchToRegister}>Criar conta</a>
+        <a
+          href="#"
+          onClick={(event) => {
+            event.preventDefault();
+            onSwitchToRegister();
+          }}
+        >
+          Criar conta
+        </a>
         <span className="separator">|</span>
         <a href="#" onClick={handlePasswordReset}>Esqueci minha senha</a>
       </div>
