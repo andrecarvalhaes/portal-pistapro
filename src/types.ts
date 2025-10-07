@@ -3,8 +3,6 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-export type View = 'dashboard' | 'aulas' | 'minha-equipe';
-
 export type Course = {
   name: string;
   status: 'completed' | 'pending';

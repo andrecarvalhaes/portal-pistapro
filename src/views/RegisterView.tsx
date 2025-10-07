@@ -105,7 +105,15 @@ export const RegisterView: React.FC<RegisterViewProps> = ({ onSwitchToLogin }) =
         Sem cartão de crédito. Acesso completo por 7 dias.
       </div>
       <div className="auth-links">
-        <a href="#" onClick={onSwitchToLogin}>Já tem uma conta? Entrar</a>
+        <a
+          href="#"
+          onClick={(event) => {
+            event.preventDefault();
+            onSwitchToLogin();
+          }}
+        >
+          Já tem uma conta? Entrar
+        </a>
       </div>
     </div>
   );

@@ -4,6 +4,7 @@
  */
 
 import React, { useState, useEffect } from 'react';
+import { BrowserRouter, Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom';
 import { supabase } from './supabaseClient';
 import { Session } from '@supabase/supabase-js';
 
@@ -19,7 +20,6 @@ export type ShowToastFn = (message: string, type?: ToastType) => void;
 
 const App = () => {
   const [session, setSession] = useState<Session | null>(null);
-  const [authView, setAuthView] = useState<'login' | 'register'>('login');
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState<{message: string, type: ToastType} | null>(null);
 
@@ -44,20 +44,44 @@ const App = () => {
   }
 
   return (
-    <>
+    <BrowserRouter>
       {toast && <div className={`toast ${toast.type}`}>{toast.message}</div>}
-      {!session ? (
-        <div className="auth-container">
-          {authView === 'login' ? (
-            <LoginView onSwitchToRegister={() => setAuthView('register')} />
-          ) : (
-            <RegisterView onSwitchToLogin={() => setAuthView('login')} />
-          )}
-        </div>
-      ) : (
-        <AuthenticatedApp showToast={showToast} />
-      )}
-    </>
+      <AppRoutes session={session} showToast={showToast} />
+    </BrowserRouter>
+  );
+};
+
+const AppRoutes: React.FC<{ session: Session | null; showToast: ShowToastFn; }> = ({ session, showToast }) => {
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  useEffect(() => {
+    if (!session) {
+      if (location.pathname !== '/login' && location.pathname !== '/register') {
+        navigate('/login', { replace: true });
+      }
+    } else if (location.pathname === '/login' || location.pathname === '/register') {
+      navigate('/', { replace: true });
+    }
+  }, [session, location.pathname, navigate]);
+
+  if (!session) {
+    return (
+      <div className="auth-container">
+        <Routes>
+          <Route path="/login" element={<LoginView onSwitchToRegister={() => navigate('/register')} />} />
+          <Route path="/register" element={<RegisterView onSwitchToLogin={() => navigate('/login')} />} />
+          <Route path="*" element={<Navigate to="/login" replace />} />
+        </Routes>
+      </div>
+    );
+  }
+
+  return (
+    <Routes>
+      <Route path="/*" element={<AuthenticatedApp showToast={showToast} />} />
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
   );
 };
 
